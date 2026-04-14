@@ -1,0 +1,5 @@
+{
+    "sketch": "Alambique.ino",
+    "output": "C:\\Users\\StanislasDedieu\\Documents\\Dev\\Ardunio_output\\Alambic",
+    "board": "arduino:avr:uno"
+}

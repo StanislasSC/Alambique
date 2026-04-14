@@ -1,11 +1,11 @@
 #include <Adafruit_NeoPixel.h>
 
 // Define the pin and number of LEDs
-#define TOTO 6
-#define NUMPIXELS 730
+#define PIN 6
+#define NUMPIXELS 20
 
 // Create NeoPixel object
-Adafruit_NeoPixel pixels(NUMPIXELS, TOTO, NEO_GRB + NEO_KHZ800);
+Adafruit_NeoPixel pixels(NUMPIXELS, PIN, NEO_GRB + NEO_KHZ800);
 
 void setup() {
     pixels.begin();

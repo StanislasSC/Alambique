@@ -1,37 +1,77 @@
 #include <Adafruit_NeoPixel.h>
 
-// Define the pin and number of LEDs
-#define PIN 6
-#define NUMPIXELS 20
+#define PIN_HALL   2
+#define PIN_LED    6
+#define NB_LEDS    20
 
-// Create NeoPixel object
-Adafruit_NeoPixel pixels(NUMPIXELS, PIN, NEO_GRB + NEO_KHZ800);
+Adafruit_NeoPixel strip(NB_LEDS, PIN_LED, NEO_GRB + NEO_KHZ800);
+
+bool aimantDetecte = false;
+bool etatPrecedent = false;
 
 void setup() {
-    pixels.begin();
-    pixels.setBrightness(100);
+  pinMode(PIN_HALL, INPUT);
+
+  Serial.begin(9600);
+  Serial.println("Test capteur Hall A3144 + LM393");
+
+  strip.begin();
+  strip.show();
 }
 
 void loop() {
-    // Example: Rainbow effect
-    rainbow(80);
+  int etatBrut = digitalRead(PIN_HALL);
+
+  // Affichage brut (optionnel, peut spammer)
+  Serial.print("Etat brut capteur: ");
+  Serial.println(etatBrut);
+
+  // LOW = aimant détecté (à vérifier selon ton module)
+  aimantDetecte = (etatBrut == LOW);
+
+if (aimantDetecte != etatPrecedent) {
+  etatPrecedent = aimantDetecte;
+
+  if (aimantDetecte) {
+    Serial.println(">>> AIMANT DETECTE");
+    animationChenille(true, 50);   // allumage progressif
+  } else {
+    Serial.println(">>> AIMANT RETIRE");
+    animationChenille(false, 50);  // extinction progressive
+  }
 }
 
-void rainbow(int wait) {
-    for (long firstPixelHue = 0; firstPixelHue < 5 * 65536; firstPixelHue += 256) {
-        for (int i = 0; i < pixels.numPixels(); i++) {
-            int pixelHue = firstPixelHue + (i * 65536L / pixels.numPixels());
-            pixels.setPixelColor(i, pixels.gamma32(pixels.ColorHSV(pixelHue)));
-        }
-        pixels.show();
-        delay(wait);
-    }
+  delay(200); // ralentit l'affichage série
 }
 
-void colorWipe(uint32_t color, int wait) {
-    for (int i = 0; i < pixels.numPixels(); i++) {
-        pixels.setPixelColor(i, color);
-        pixels.show();
-        delay(wait);
+void allumerRuban(uint8_t r, uint8_t g, uint8_t b) {
+  for (int i = 0; i < NB_LEDS; i++) {
+    strip.setPixelColor(i, strip.Color(r, g, b));
+  }
+  strip.show();
+}
+
+void eteindreRuban() {
+  for (int i = 0; i < NB_LEDS; i++) {
+    strip.setPixelColor(i, 0);
+  }
+  strip.show();
+}
+
+void animationChenille(bool allumer, int delaiMs) {
+  if (allumer) {
+    // Allume une LED après l'autre
+    for (int i = 0; i < NB_LEDS; i++) {
+      strip.setPixelColor(i, strip.Color(0, 150, 0)); // vert
+      strip.show();
+      delay(delaiMs);
     }
+  } else {
+    // Éteint une LED après l'autre (dans le même sens)
+    for (int i = 0; i < NB_LEDS; i++) {
+      strip.setPixelColor(i, 0);
+      strip.show();
+      delay(delaiMs);
+    }
+  }
 }

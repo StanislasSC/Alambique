@@ -9,6 +9,10 @@ Adafruit_NeoPixel strip(NB_LEDS, PIN_LED, NEO_GRB + NEO_KHZ800);
 bool aimantDetecte = false;
 bool etatPrecedent = false;
 
+int nbLedsAllumees = 0;                // combien de LEDs sont actuellement allumées
+unsigned long precedentMillis = 0;
+int delaiAnimation = 50;               // délai entre chaque LED en ms
+
 void setup() {
   pinMode(PIN_HALL, INPUT);
 
@@ -20,58 +24,55 @@ void setup() {
 }
 
 void loop() {
+  lireCapteur();
+  gererAnimation(delaiAnimation);
+}
+
+void lireCapteur() {
   int etatBrut = digitalRead(PIN_HALL);
 
-  // Affichage brut (optionnel, peut spammer)
-  Serial.print("Etat brut capteur: ");
-  Serial.println(etatBrut);
-
-  // LOW = aimant détecté (à vérifier selon ton module)
+  // Adapter ici si ton module est inversé
   aimantDetecte = (etatBrut == LOW);
 
-if (aimantDetecte != etatPrecedent) {
-  etatPrecedent = aimantDetecte;
+  if (aimantDetecte != etatPrecedent) {
+    etatPrecedent = aimantDetecte;
+
+    if (aimantDetecte) {
+      Serial.println(">>> AIMANT DETECTE");
+    } else {
+      Serial.println(">>> AIMANT RETIRE");
+    }
+  }
+}
+
+void gererAnimation(int delaiMs) {
+  unsigned long maintenant = millis();
+
+  if (maintenant - precedentMillis < (unsigned long)delaiMs) {
+    return;
+  }
+
+  precedentMillis = maintenant;
 
   if (aimantDetecte) {
-    Serial.println(">>> AIMANT DETECTE");
-    animationChenille(true, 50);   // allumage progressif
-  } else {
-    Serial.println(">>> AIMANT RETIRE");
-    animationChenille(false, 50);  // extinction progressive
-  }
-}
-
-  delay(200); // ralentit l'affichage série
-}
-
-void allumerRuban(uint8_t r, uint8_t g, uint8_t b) {
-  for (int i = 0; i < NB_LEDS; i++) {
-    strip.setPixelColor(i, strip.Color(r, g, b));
-  }
-  strip.show();
-}
-
-void eteindreRuban() {
-  for (int i = 0; i < NB_LEDS; i++) {
-    strip.setPixelColor(i, 0);
-  }
-  strip.show();
-}
-
-void animationChenille(bool allumer, int delaiMs) {
-  if (allumer) {
-    // Allume une LED après l'autre
-    for (int i = 0; i < NB_LEDS; i++) {
-      strip.setPixelColor(i, strip.Color(0, 150, 0)); // vert
+    // Allumer une LED de plus
+    if (nbLedsAllumees < NB_LEDS) {
+      strip.setPixelColor(nbLedsAllumees, strip.Color(0, 150, 0));
+      nbLedsAllumees++;
       strip.show();
-      delay(delaiMs);
+
+      Serial.print("Allumage LED : ");
+      Serial.println(nbLedsAllumees);
     }
   } else {
-    // Éteint une LED après l'autre (dans le même sens)
-    for (int i = 0; i < NB_LEDS; i++) {
-      strip.setPixelColor(i, 0);
+    // Eteindre une LED immédiatement dès retrait de l'aimant
+    if (nbLedsAllumees > 0) {
+      nbLedsAllumees--;
+      strip.setPixelColor(nbLedsAllumees, 0);
       strip.show();
-      delay(delaiMs);
+
+      Serial.print("Extinction LED : ");
+      Serial.println(nbLedsAllumees);
     }
   }
 }
